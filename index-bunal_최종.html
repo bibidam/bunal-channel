@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f3f4f6">
+  <title>文アル BunAl — 게시판 생성기</title>
+  <style>
+    :root { color-scheme: light; --page:#f3f4f6; --panel:#fff; --panel-2:#f7f7f8; --ink:#25272b; --muted:#777d86; --line:#e2e4e8; --accent:#526b83; --field:#fff; --field-border:#d9dce1; --shadow:0 8px 28px rgba(25,30,38,.06); }
+    [data-theme="dark"] { color-scheme:dark; --page:#17191d; --panel:#22252a; --panel-2:#2b2f35; --ink:#e7e9ec; --muted:#aeb4bd; --line:#41464e; --accent:#9ab4ce; --field:#292d33; --field-border:#4a505a; --shadow:0 8px 28px rgba(0,0,0,.18); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--page); color:var(--ink); font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif; font-size:14px; }
+    button,input,textarea,select { font:inherit; }
+    .wrap { max-width:1120px; margin:0 auto; padding:24px 18px 48px; }
+    .top { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
+    .brand h1 { margin:0; font-size:25px; letter-spacing:-.04em; }
+    .brand p { margin:5px 0 0; color:var(--muted); font-size:12px; }
+    .top-actions { display:flex; gap:8px; flex-wrap:wrap; }
+    button { border:1px solid var(--field-border); background:var(--panel); color:var(--ink); padding:9px 13px; border-radius:9px; cursor:pointer; }
+    button.primary { background:var(--ink); color:var(--panel); border-color:var(--ink); }
+    button:hover { filter:brightness(.97); }
+    .layout { display:grid; grid-template-columns:minmax(300px, .9fr) minmax(360px,1.1fr); gap:18px; align-items:start; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; box-shadow:var(--shadow); overflow:hidden; }
+    .panel-head { padding:15px 17px; border-bottom:1px solid var(--line); }
+    .panel-head h2 { margin:0; font-size:15px; }
+    .panel-body { padding:17px; }
+    .section + .section { border-top:1px solid var(--line); margin-top:17px; padding-top:16px; }
+    .section-title { margin:0 0 11px; font-size:13px; font-weight:750; }
+    .field { display:block; margin:0 0 11px; }
+    .field > span { display:block; color:var(--muted); font-size:12px; margin:0 0 6px; }
+    input,textarea,select { display:block; width:100%; border:1px solid var(--field-border); border-radius:8px; background:var(--field); color:var(--ink); padding:10px 11px; outline:none; }
+    input:focus,textarea:focus,select:focus { border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 16%,transparent); }
+    textarea { resize:vertical; line-height:1.55; }
+    .segmented { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+    .segmented button { padding:10px 8px; }
+    .segmented button[aria-pressed="true"] { background:var(--ink); color:var(--panel); border-color:var(--ink); }
+    .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .inline { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
+    .inline input { width:auto; }
+    .hint { margin:8px 0 0; color:var(--muted); font-size:11px; line-height:1.55; }
+    .button-row { display:flex; gap:8px; flex-wrap:wrap; }
+    .button-row button { flex:1; }
+    .preview-shell { padding:18px; background:var(--panel-2); }
+    .board { max-width:650px; margin:0 auto; background:var(--board-bg); color:var(--board-ink); border:1px solid var(--board-line); border-radius:7px; overflow:hidden; --board-bg:#fff; --board-ink:#24262a; --board-muted:#777d85; --board-line:#e5e6e8; }
+    [data-theme="dark"] .board { --board-bg:#202328; --board-ink:#e5e7eb; --board-muted:#aeb4bd; --board-line:#41464c; }
+    .board-top { padding:13px 15px 11px; border-bottom:1px solid var(--board-line); }
+    .board-name { font-weight:750; font-size:15px; }
+    .board-sub { margin-top:3px; color:var(--board-muted); font-size:10px; }
+    .post { padding:15px 16px 12px; }
+    .post-title { font-size:17px; font-weight:750; line-height:1.45; margin:0 0 7px; overflow-wrap:anywhere; }
+    .post-meta { color:var(--board-muted); font-size:11px; margin-bottom:12px; }
+    .post-body { font-size:13px; line-height:1.7; white-space:pre-wrap; overflow-wrap:anywhere; min-height:18px; }
+    .stats { display:flex; gap:13px; align-items:center; padding:10px 16px; border-top:1px solid var(--board-line); border-bottom:1px solid var(--board-line); color:var(--board-muted); font-size:11px; }
+    .comments { padding:11px 15px 13px; }
+    .comments-title { font-size:12px; font-weight:750; margin:0 0 5px; color:var(--board-ink); }
+    .comment { position:relative; padding:7px 0 8px; border-bottom:1px solid var(--board-line); }
+    .comment:last-child { border-bottom:1px solid var(--board-line); padding-bottom:7px; }
+    .comment-inner { margin-left:var(--indent); }
+    .comment-author { position:relative; display:flex; align-items:center; min-height:15px; color:var(--board-muted); font-size:11px; font-weight:650; line-height:1.25; }
+    .comment-arrow { position:absolute; right:100%; margin-right:2px; width:12px; text-align:center; color:var(--board-muted); font-size:17px; font-weight:500; line-height:12px; }
+    .comment-author.is-op { color:#4b91c4; }
+    .comment-text { margin-top:3px; font-size:12px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--board-ink); }
+    /* 답글 본문은 화살표가 아닌 작성자 이름의 시작점에 맞춤 */
+    .comment-text { margin-left:0; }
+    .empty { color:var(--board-muted); font-size:12px; padding:9px 0; }
+    .footer { text-align:center; color:var(--board-muted); font-size:9px; padding:10px 0 2px; }
+    .notice { color:var(--muted); font-size:11px; line-height:1.5; margin-top:12px; }
+    @media (max-width:800px) { .layout { grid-template-columns:1fr; } .wrap { padding:17px 12px 32px; } .preview-shell { padding:10px; } }
+    @media (max-width:440px) { .top { align-items:flex-start; flex-direction:column; } .top-actions { width:100%; } .top-actions button { flex:1; } .panel-body { padding:13px; } }
+  </style>
+</head>
+<body data-theme="light">
+  <main class="wrap">
+    <header class="top">
+      <div class="brand"><h1>文アル BunAl</h1><p>文豪と司書の架空匿名掲示板メーカー</p></div>
+      <div class="top-actions">
+        <button id="savePng" class="primary">이미지로 저장 (PNG)</button>
+        <button id="reset">초기화</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <section class="panel" aria-label="게시판 편집기">
+        <div class="panel-head"><h2>게시판 만들기</h2></div>
+        <div class="panel-body">
+          <div class="section">
+            <h3 class="section-title">게시판 종류</h3>
+            <div class="segmented">
+              <button type="button" class="board-choice" data-board="文豪掲示板" aria-pressed="true">문호게시판</button>
+              <button type="button" class="board-choice" data-board="司書掲示板" aria-pressed="false">사서게시판</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3 class="section-title">화면 테마</h3>
+            <div class="segmented">
+              <button type="button" class="theme-choice" data-theme-choice="light" aria-pressed="true">화이트 모드</button>
+              <button type="button" class="theme-choice" data-theme-choice="dark" aria-pressed="false">다크 모드</button>
+            </div>
+          </div>
+          <div class="section">
+            <h3 class="section-title">게시글 내용</h3>
+            <label class="field"><span>제목</span><input id="titleInput" value="오늘 도서관에서 있었던 일" placeholder="게시글 제목"></label>
+            <label class="field"><span>본문</span><textarea id="bodyInput" rows="4" placeholder="게시글 내용을 입력하세요.">오늘 도서관에서 이상한 일을 목격했는데요.
+이거 저만 본 거 아니죠?</textarea></label>
+          </div>
+          <div class="section">
+            <h3 class="section-title">게시글 정보</h3>
+            <label class="field"><span>작성 시간</span><input id="timeInput" value="방금 전"></label>
+            <div class="grid2">
+              <label class="field"><span>조회수</span><input id="viewsInput" type="number" min="0" value="1240"></label>
+              <label class="field"><span>공감수</span><input id="likesInput" type="number" min="0" value="148"></label>
+            </div>
+            <div class="button-row"><button id="randomize" type="button">🎲 시간·수치 랜덤 생성</button></div>
+            <label class="inline" style="margin-top:11px"><input id="showStats" type="checkbox" checked> 조회수와 공감수 표시</label>
+          </div>
+          <div class="section">
+            <h3 class="section-title">댓글 입력</h3>
+            <label class="field"><span>댓글 (한 줄에 하나씩)</span><textarea id="commentsInput" rows="8" placeholder="무슨 일인데요?&#10;ㄴ 저도 궁금합니다.&#10;ㄴㄴ 저도 방금 목격했습니다.&#10;글쓴이: 자세한 이야기는 나중에 하겠습니다.">무슨 일인데요?
+ㄴ 저도 궁금합니다.
+ㄴㄴ 저도 방금 목격했습니다.
+글쓴이: 자세한 이야기는 나중에 하겠습니다.
+ㄴ 글쓴이: 아, 추가로 말씀드리자면...</textarea></label>
+            <p class="hint">일반 댓글은 그냥 입력 · 대댓글은 <b>ㄴ</b> · 대대댓글은 <b>ㄴㄴ</b> · 대대대댓글은 <b>ㄴㄴㄴ</b> (ㄴ을 필요한 만큼 반복)<br>작성자 댓글은 <b>글쓴이:</b>를 붙이세요. 예: ㄴ 글쓴이: 추가 설명입니다. 작성자 대댓글도 ㄴ을 필요한 만큼 반복하세요.</p>
+            <label class="inline" style="margin-top:11px"><input id="numbering" type="checkbox" checked> 익명 댓글에 번호 표시 (익명 1, 익명 2…)</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="게시판 미리보기">
+        <div class="panel-head"><h2>실시간 미리보기</h2></div>
+        <div class="preview-shell">
+          <article class="board" id="capture">
+            <div class="board-top"><div class="board-name" id="previewBoardName">文豪掲示板</div><div class="board-sub" id="previewBoardSub">文豪たちの匿名掲示板</div></div>
+            <div class="post">
+              <h2 class="post-title" id="previewTitle">오늘 도서관에서 있었던 일</h2>
+              <div class="post-meta"><span id="previewNickname">익명의 문호</span> · <span id="previewTime">방금 전</span></div>
+              <div class="post-body" id="previewBody">오늘 도서관에서 이상한 일을 목격했는데요.
+이거 저만 본 거 아니죠?</div>
+            </div>
+            <div class="stats" id="previewStats"><span>조회 <b id="previewViews">1240</b></span><span>♥ <b id="previewLikes">148</b></span></div>
+            <div class="comments">
+              <div class="comments-title" id="previewCommentCount">댓글 5</div>
+              <div id="previewComments"></div>
+              <div class="footer">BunAl · 非公式ファンメイド</div>
+            </div>
+          </article>
+        </div>
+        <div class="panel-body"><p class="notice">미리보기는 입력과 동시에 갱신됩니다. PNG 저장 시 오른쪽 게시판 화면만 이미지로 저장됩니다.</p></div>
+      </section>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script>
+    (() => {
+      const $ = id => document.getElementById(id);
+      let board = '文豪掲示板';
+      let theme = 'light';
+      const fields = ['titleInput','bodyInput','timeInput','viewsInput','likesInput','commentsInput','showStats','numbering'];
+      const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+
+      function parseComments(raw) {
+        let anonymousNo = 0;
+        return raw.split(/\r?\n/).map(line => line.trim()).filter(Boolean).map(line => {
+          let depth = 0;
+          while (line.startsWith('ㄴ')) { depth += 1; line = line.slice(1).trimStart(); }
+          const author = /^(작성자:|글쓴이:)/.test(line);
+          if (author) line = line.replace(/^(작성자:|글쓴이:)\s*/, '');
+          const number = author ? null : ++anonymousNo;
+          return { depth, author, number, text: line };
+        });
+      }
+
+      function render() {
+        document.body.dataset.theme = theme;
+        $('previewBoardName').textContent = board;
+        $('previewBoardSub').textContent = board === '文豪掲示板' ? '文豪たちの匿名掲示板' : '司書たちの匿名掲示板';
+        $('previewNickname').textContent = board === '文豪掲示板' ? '익명의 문호' : '익명의 사서';
+        $('previewTitle').textContent = $('titleInput').value || '제목을 입력하세요';
+        $('previewBody').textContent = $('bodyInput').value || '본문 내용을 입력하세요.';
+        $('previewTime').textContent = $('timeInput').value || '시간 미설정';
+        $('previewViews').textContent = $('viewsInput').value || '0';
+        $('previewLikes').textContent = $('likesInput').value || '0';
+        $('previewStats').hidden = !$('showStats').checked;
+        const comments = parseComments($('commentsInput').value);
+        $('previewCommentCount').textContent = `댓글 ${comments.length}`;
+        $('previewComments').innerHTML = comments.length ? comments.map(c => {
+          const indent = Math.min(c.depth * 12, 108);
+          const anonymousLabel = board === '文豪掲示板' ? '익명의 문호' : '익명의 사서';
+          const name = c.author ? '글쓴이' : ($('numbering').checked ? `${anonymousLabel} ${c.number}` : anonymousLabel);
+          return `<div class="comment ${c.depth ? 'has-reply' : ''}"><div class="comment-inner" style="--indent:${indent}px"><div class="comment-author ${c.author?'is-op':''}">${c.depth ? '<span class="comment-arrow" aria-hidden="true">↳</span>' : ''}<span>${escapeHTML(name)}</span></div><div class="comment-text">${escapeHTML(c.text)}</div></div></div>`;
+        }).join('') : '<div class="empty">아직 댓글이 없습니다.</div>';
+      }
+
+      fields.forEach(id => $(id).addEventListener('input', render));
+      document.querySelectorAll('.board-choice').forEach(button => button.addEventListener('click', () => {
+        board = button.dataset.board;
+        document.querySelectorAll('.board-choice').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        render();
+      }));
+      document.querySelectorAll('.theme-choice').forEach(button => button.addEventListener('click', () => {
+        theme = button.dataset.themeChoice;
+        document.querySelectorAll('.theme-choice').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+        render();
+      }));
+      $('randomize').addEventListener('click', () => {
+        $('viewsInput').value = Math.floor(100 + Math.random() * 14900);
+        $('likesInput').value = Math.floor(1 + Math.random() * 1499);
+        $('timeInput').value = ['방금 전','5분 전','12분 전','1시간 전','어제'][Math.floor(Math.random()*5)];
+        render();
+      });
+      $('reset').addEventListener('click', () => {
+        board = '文豪掲示板'; theme = 'light';
+        $('titleInput').value = ''; $('bodyInput').value = ''; $('timeInput').value = '방금 전';
+        $('viewsInput').value = '0'; $('likesInput').value = '0'; $('commentsInput').value = '';
+        $('showStats').checked = true; $('numbering').checked = true;
+        document.querySelectorAll('.board-choice').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.board === board)));
+        document.querySelectorAll('.theme-choice').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themeChoice === theme)));
+        render();
+      });
+      $('savePng').addEventListener('click', async () => {
+        const button = $('savePng');
+        if (!window.html2canvas) { alert('이미지 저장 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'); return; }
+        button.disabled = true; button.textContent = '이미지 생성 중…';
+        try {
+          const canvas = await html2canvas($('capture'), {scale:2, backgroundColor: theme === 'dark' ? '#202328' : '#ffffff', useCORS:true});
+          const link = document.createElement('a');
+          link.download = `文アル-BunAl-${board === '文豪掲示板' ? '문호' : '사서'}.png`;
+          link.href = canvas.toDataURL('image/png'); link.click();
+        } catch (error) { alert('이미지를 저장하지 못했습니다. 다시 시도해 주세요.'); }
+        finally { button.disabled = false; button.textContent = '이미지로 저장 (PNG)'; }
+      });
+      render();
+    })();
+  </script>
+</body>
+</html>
